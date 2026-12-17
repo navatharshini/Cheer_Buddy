@@ -1,6 +1,37 @@
-import React, { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import Chatbot from "./Chatbot";
+import "./App.css";
+
+function Segments({ label, name, options, value, onChange, ends, wide }) {
+  return (
+    <fieldset className={wide ? "field wide" : "field"}>
+      <legend>{label}</legend>
+      <div className="segments">
+        {options.map((option) => (
+          <label key={option}>
+            <input
+              type="radio"
+              name={name}
+              checked={value === option}
+              onChange={() => onChange(option)}
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+      {ends && (
+        <div className="scale-ends" aria-hidden="true">
+          <span>{ends[0]}</span>
+          <span>{ends[1]}</span>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+const YES_NO = ["No", "Yes"];
+const ONE_TO_FIVE = [1, 2, 3, 4, 5];
 
 export default function App() {
   // Form state
@@ -21,9 +52,17 @@ export default function App() {
 
   // Result state
   const [riskScore, setRiskScore] = useState(null);
-  const [prediction, setPrediction] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const resultRef = useRef(null);
+
+  // Bring a new result into view
+  useEffect(() => {
+    if (riskScore !== null) {
+      resultRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [riskScore]);
 
   // Submit handler
   const handleSubmit = async (e) => {
@@ -52,448 +91,242 @@ export default function App() {
     try {
       const response = await axios.post("http://127.0.0.1:8000/predict", payload);
       setRiskScore(response.data.risk_score);
-      setPrediction(response.data.prediction);
-    } catch (err) {
-      setError("Error calling prediction API.");
+    } catch {
+      setError("We couldn't get your result. Check that the backend is running, then try again.");
       setRiskScore(null);
-      setPrediction(null);
     } finally {
       setLoading(false);
     }
   };
 
-  // Common styles for inputs and selects
-  const inputStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    margin: "6px 0 12px 0",
-    borderRadius: 6,
-    border: "1.8px solid #a0aec0",
-    fontSize: 15,
-    outlineColor: "#6e8efb",
-    transition: "border-color 0.3s ease",
-  };
-
-  const labelStyle = {
-    display: "block",
-    fontWeight: "600",
-    marginTop: 10,
-    color: "#2c3e50",
-  };
-
-  const fieldsetStyle = {
-    marginBottom: 25,
-    padding: 20,
-    backgroundColor: "#eef4f7",
-    borderRadius: 12,
-    border: "1px solid #cbd5e0",
-    boxShadow: "inset 0 2px 6px rgb(0 0 0 / 0.05)",
-  };
+  const isHigh = riskScore > 0.5;
+  const percent = Math.round(riskScore * 100);
 
   return (
-    <div
-      style={{
-        display: "flex",
-        maxWidth: "1200px",
-        margin: "30px auto",
-        padding: 20,
-        fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
-        gap: "40px",
-        alignItems: "flex-start",
-        minHeight: "90vh",
-        backgroundColor: "#f5f8fa",
-        borderRadius: 16,
-        boxShadow: "0 8px 20px rgb(0 0 0 / 0.08)",
-      }}
-    >
-      {/* LEFT SIDE: Form and Results */}
-      <div
-        style={{
-          flex: 1,
-          maxWidth: 700,
-          backgroundColor: "#ffffff",
-          padding: 30,
-          borderRadius: 16,
-          boxShadow: "0 6px 15px rgb(0 0 0 / 0.07)",
-          overflowY: "auto",
-          maxHeight: "90vh",
-        }}
-      >
-        <h1 style={{ color: "#4a90e2", marginBottom: 25, textAlign: "center" }}>
-          CheerBuddy - Mind Wellness & Guidance
-        </h1>
+    <div className="app">
+      <header className="app-header">
+        <h1>CheerBuddy</h1>
+        <p>Check in on your wellbeing, and talk it through if you'd like to.</p>
+      </header>
 
-        <form onSubmit={handleSubmit}>
-
-          <fieldset style={fieldsetStyle}>
-            <legend
-              style={{ fontWeight: "700", fontSize: 18, color: "#3b5998", marginBottom: 10 }}
-            >
-              Basic Information
-            </legend>
-
-            <label style={labelStyle}>
-              Current Status:
-              <select
-                style={inputStyle}
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <option>Student</option>
-                <option>Working Professional</option>
-              </select>
-            </label>
-
-            <label style={labelStyle}>
-              Age:
-              <input
-                style={inputStyle}
-                type="number"
-                min="15"
-                max="80"
-                value={age}
-                onChange={(e) => setAge(Number(e.target.value))}
-              />
-            </label>
-
-            <label style={labelStyle}>
-              Gender:
-              <select
-                style={inputStyle}
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-              >
-                <option>Male</option>
-                <option>Female</option>
-                <option>Other</option>
-              </select>
-            </label>
-          </fieldset>
-
-          <fieldset style={fieldsetStyle}>
-            <legend
-              style={{ fontWeight: "700", fontSize: 18, color: "#3b5998", marginBottom: 10 }}
-            >
-              Lifestyle Factors
-            </legend>
-
-            <label style={labelStyle}>
-              Sleep Duration:
-              <select
-                style={inputStyle}
-                value={sleep}
-                onChange={(e) => setSleep(e.target.value)}
-              >
-                <option>Less than 5 hours</option>
-                <option>5-6 hours</option>
-                <option>7-8 hours</option>
-                <option>More than 8 hours</option>
-              </select>
-            </label>
-
-            <label style={labelStyle}>
-              Diet Quality:
-              <select
-                style={inputStyle}
-                value={diet}
-                onChange={(e) => setDiet(e.target.value)}
-              >
-                <option>Very Healthy</option>
-                <option>Moderately Healthy</option>
-                <option>Neutral</option>
-                <option>Unhealthy</option>
-                <option>Very Unhealthy</option>
-              </select>
-            </label>
-
-            <label style={labelStyle}>
-              Weekly Exercise (hours):
-              <input
-                style={inputStyle}
-                type="number"
-                min="0"
-                max="15"
-                value={exercise}
-                onChange={(e) => setExercise(Number(e.target.value))}
-              />
-            </label>
-          </fieldset>
-
-          <fieldset style={fieldsetStyle}>
-            <legend
-              style={{ fontWeight: "700", fontSize: 18, color: "#3b5998", marginBottom: 10 }}
-            >
-              Mental Health Indicators
-            </legend>
-
-            <label style={labelStyle}>
-              Stress Level (1-10):
-              <input
-                style={inputStyle}
-                type="number"
-                min="1"
-                max="10"
-                value={stress}
-                onChange={(e) => setStress(Number(e.target.value))}
-              />
-            </label>
-
-            <label style={labelStyle}>
-              Recent suicidal thoughts?
-              <select
-                style={inputStyle}
-                value={suicidalThoughts}
-                onChange={(e) => setSuicidalThoughts(e.target.value)}
-              >
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </label>
-
-            <label style={labelStyle}>
-              Family history of mental illness?
-              <select
-                style={inputStyle}
-                value={familyHistory}
-                onChange={(e) => setFamilyHistory(e.target.value)}
-              >
-                <option>No</option>
-                <option>Yes</option>
-              </select>
-            </label>
-
-            <label style={labelStyle}>
-              Financial stress (1-5):
-              <input
-                style={inputStyle}
-                type="number"
-                min="1"
-                max="5"
-                value={financialStress}
-                onChange={(e) => setFinancialStress(Number(e.target.value))}
-              />
-            </label>
-          </fieldset>
-
-          {role === "Student" ? (
-            <fieldset style={fieldsetStyle}>
-              <legend
-                style={{
-                  fontWeight: "700",
-                  fontSize: 18,
-                  color: "#3b5998",
-                  marginBottom: 10,
-                }}
-              >
-                Academic Life
-              </legend>
-
-              <label style={labelStyle}>
-                Academic pressure (1-5):
-                <input
-                  style={inputStyle}
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={academicStress}
-                  onChange={(e) => setAcademicStress(Number(e.target.value))}
+      <div className="layout">
+        <main>
+          <form className="panel" onSubmit={handleSubmit}>
+            <section className="section">
+              <h2>About you</h2>
+              <div className="fields">
+                <Segments
+                  wide
+                  label="Current status"
+                  name="role"
+                  options={["Student", "Working Professional"]}
+                  value={role}
+                  onChange={setRole}
                 />
-              </label>
+                <div className="field">
+                  <label htmlFor="age">Age</label>
+                  <input
+                    id="age"
+                    className="control"
+                    type="number"
+                    min="15"
+                    max="80"
+                    value={age}
+                    onChange={(e) => setAge(Number(e.target.value))}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="gender">Gender</label>
+                  <select
+                    id="gender"
+                    className="control"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                  >
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+              </div>
+            </section>
 
-              <label style={labelStyle}>
-                Satisfaction with studies (1-5):
-                <input
-                  style={inputStyle}
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={studySatisfaction}
-                  onChange={(e) => setStudySatisfaction(Number(e.target.value))}
+            <section className="section">
+              <h2>Lifestyle</h2>
+              <div className="fields">
+                <div className="field">
+                  <label htmlFor="sleep">Sleep per night</label>
+                  <select
+                    id="sleep"
+                    className="control"
+                    value={sleep}
+                    onChange={(e) => setSleep(e.target.value)}
+                  >
+                    <option>Less than 5 hours</option>
+                    <option>5-6 hours</option>
+                    <option>7-8 hours</option>
+                    <option>More than 8 hours</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="diet">Diet quality</label>
+                  <select
+                    id="diet"
+                    className="control"
+                    value={diet}
+                    onChange={(e) => setDiet(e.target.value)}
+                  >
+                    <option>Very Healthy</option>
+                    <option>Moderately Healthy</option>
+                    <option>Neutral</option>
+                    <option>Unhealthy</option>
+                    <option>Very Unhealthy</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="exercise">Weekly exercise (hours)</label>
+                  <input
+                    id="exercise"
+                    className="control"
+                    type="number"
+                    min="0"
+                    max="15"
+                    value={exercise}
+                    onChange={(e) => setExercise(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="section">
+              <h2>How you've been feeling</h2>
+              <div className="fields">
+                <div className="field wide">
+                  <label htmlFor="stress">Stress level: {stress} out of 10</label>
+                  <input
+                    id="stress"
+                    className="range"
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={stress}
+                    onChange={(e) => setStress(Number(e.target.value))}
+                  />
+                  <div className="scale-ends" aria-hidden="true">
+                    <span>Low</span>
+                    <span>High</span>
+                  </div>
+                </div>
+                <Segments
+                  wide
+                  label="Financial stress"
+                  name="financial"
+                  options={ONE_TO_FIVE}
+                  value={financialStress}
+                  onChange={setFinancialStress}
+                  ends={["Low", "High"]}
                 />
-              </label>
-            </fieldset>
-          ) : (
-            <fieldset style={fieldsetStyle}>
-              <legend
-                style={{
-                  fontWeight: "700",
-                  fontSize: 18,
-                  color: "#3b5998",
-                  marginBottom: 10,
-                }}
-              >
-                Work Life
-              </legend>
-
-              <label style={labelStyle}>
-                Work pressure (1-5):
-                <input
-                  style={inputStyle}
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={workStress}
-                  onChange={(e) => setWorkStress(Number(e.target.value))}
+                <Segments
+                  label="Recent suicidal thoughts?"
+                  name="suicidal"
+                  options={YES_NO}
+                  value={suicidalThoughts}
+                  onChange={setSuicidalThoughts}
                 />
-              </label>
-
-              <label style={labelStyle}>
-                Job satisfaction (1-5):
-                <input
-                  style={inputStyle}
-                  type="number"
-                  min="1"
-                  max="5"
-                  value={jobSatisfaction}
-                  onChange={(e) => setJobSatisfaction(Number(e.target.value))}
+                <Segments
+                  label="Family history of mental illness?"
+                  name="family"
+                  options={YES_NO}
+                  value={familyHistory}
+                  onChange={setFamilyHistory}
                 />
-              </label>
-            </fieldset>
-          )}
+              </div>
+            </section>
 
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              width: "100%",
-              backgroundColor: "#4a90e2",
-              color: "white",
-              padding: "14px 0",
-              borderRadius: 10,
-              fontWeight: "700",
-              fontSize: 18,
-              cursor: loading ? "not-allowed" : "pointer",
-              boxShadow: "0 5px 15px rgb(74 144 226 / 0.6)",
-              border: "none",
-              transition: "background-color 0.3s ease",
-            }}
-            onMouseEnter={(e) => {
-              if (!loading) e.target.style.backgroundColor = "#357ABD";
-            }}
-            onMouseLeave={(e) => {
-              if (!loading) e.target.style.backgroundColor = "#4a90e2";
-            }}
-          >
-            {loading ? "Analyzing..." : "🔍 Analyze My Risk"}
-          </button>
-        </form>
+            <section className="section">
+              <h2>{role === "Student" ? "Academic life" : "Work life"}</h2>
+              {role === "Student" ? (
+                <div className="fields">
+                  <Segments
+                    label="Academic pressure"
+                    name="academic"
+                    options={ONE_TO_FIVE}
+                    value={academicStress}
+                    onChange={setAcademicStress}
+                    ends={["Low", "High"]}
+                  />
+                  <Segments
+                    label="Satisfaction with studies"
+                    name="study"
+                    options={ONE_TO_FIVE}
+                    value={studySatisfaction}
+                    onChange={setStudySatisfaction}
+                    ends={["Low", "High"]}
+                  />
+                </div>
+              ) : (
+                <div className="fields">
+                  <Segments
+                    label="Work pressure"
+                    name="work"
+                    options={ONE_TO_FIVE}
+                    value={workStress}
+                    onChange={setWorkStress}
+                    ends={["Low", "High"]}
+                  />
+                  <Segments
+                    label="Job satisfaction"
+                    name="job"
+                    options={ONE_TO_FIVE}
+                    value={jobSatisfaction}
+                    onChange={setJobSatisfaction}
+                    ends={["Low", "High"]}
+                  />
+                </div>
+              )}
+            </section>
 
-        {error && (
-          <p
-            style={{
-              color: "#d9534f",
-              marginTop: 20,
-              fontWeight: "700",
-              textAlign: "center",
-              fontSize: 16,
-            }}
-          >
-            {error}
-          </p>
-        )}
-
-        {riskScore !== null && (
-          <div
-            style={{
-              marginTop: 35,
-              backgroundColor: "#e8f0fe",
-              padding: 20,
-              borderRadius: 14,
-              boxShadow: "0 2px 12px rgb(0 0 0 / 0.08)",
-            }}
-          >
-            <h2 style={{ textAlign: "center", color: "#3b5998", marginBottom: 15 }}>
-              🤔 Your Results
-            </h2>
-            <h3 style={{ textAlign: "center", fontWeight: "700", marginBottom: 10 }}>
-              Depression Risk Score: {(riskScore * 100).toFixed(0)}%
-            </h3>
-
-            <div
-              style={{
-                height: 28,
-                backgroundColor: "#cfd8ff",
-                borderRadius: 16,
-                margin: "0 auto 20px",
-                maxWidth: 500,
-                overflow: "hidden",
-                boxShadow: "inset 0 2px 6px rgb(0 0 0 / 0.1)",
-              }}
-            >
-              <div
-                style={{
-                  width: `${riskScore * 100}%`,
-                  height: "100%",
-                  borderRadius: 16,
-                  background:
-                    riskScore > 0.5
-                      ? "linear-gradient(90deg, #e63946, #f77f00)"
-                      : "linear-gradient(90deg, #2a9d8f, #4caf50)",
-                  boxShadow: `0 2px 10px ${
-                    riskScore > 0.5 ? "#e63946aa" : "#4caf50aa"
-                  }`,
-                  transition: "width 0.8s ease",
-                }}
-              />
+            <div className="submit-row">
+              <button className="primary-button" type="submit" disabled={loading}>
+                {loading ? "Analyzing..." : "Analyze my risk"}
+              </button>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
             </div>
+          </form>
 
-            <p
-              style={{
-                color: riskScore > 0.5 ? "#e63946" : "#2a9d8f",
-                fontWeight: "800",
-                fontSize: 28,
-                textAlign: "center",
-                marginTop: 0,
-                userSelect: "none",
-              }}
+          {riskScore !== null && (
+            <section
+              ref={resultRef}
+              className={isHigh ? "panel result high" : "panel result"}
+              aria-live="polite"
             >
-              {riskScore > 0.5
-                ? "⚠️ Moderate to High Risk Detected"
-                : "✅ Low Risk Detected"}
-            </p>
-          </div>
-        )}
-      </div>
+              <div className="result-top">
+                <div>
+                  <h2>Depression risk score</h2>
+                  <p className="result-label">
+                    {isHigh ? "Moderate to high risk" : "Low risk"}
+                  </p>
+                </div>
+                <div className="result-score">{percent}%</div>
+              </div>
+              <div className="meter" aria-hidden="true">
+                <div style={{ width: `${percent}%` }} />
+              </div>
+              <p className="result-note">
+                This is an estimate, not a diagnosis. If you're struggling, consider
+                talking to a doctor, counsellor or someone you trust. If you're
+                thinking about harming yourself, contact your local emergency
+                services now.
+              </p>
+            </section>
+          )}
+        </main>
 
-      {/* RIGHT SIDE: Chatbot */}
-      <div
-        style={{
-          flexBasis: 400,
-          flexShrink: 0,
-          height: "90vh",
-          borderRadius: 16,
-          boxShadow: "0 6px 18px rgb(0 0 0 / 0.15)",
-          backgroundColor: "#ffffff",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          position: "sticky",
-          top: 20,
-          padding: 0,
-        }}
-      >
-        {/* You can add a header for the chatbot */}
-        <div
-          style={{
-            background:
-              "linear-gradient(90deg, #6e8efb, #00f2fe)",
-            color: "white",
-            fontWeight: "700",
-            fontSize: 20,
-            padding: "15px 20px",
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            textAlign: "center",
-            userSelect: "none",
-          }}
-        >
-          CheerBuddy Chatbot 🤖
-        </div>
-
-        {/* Chatbot content - your component */}
-        <div style={{ flex: 1, overflowY: "auto", padding: 15 }}>
-          <Chatbot />
-        </div>
+        <Chatbot />
       </div>
     </div>
   );
